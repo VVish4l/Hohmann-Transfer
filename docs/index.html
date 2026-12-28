@@ -2,40 +2,155 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>To The Moon</title>
+
+  <!-- Leaflet CSS -->
   <link
-  rel="stylesheet"
-  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
   />
+
   <style>
-  #map {
-    height: 500px;
-  }
-</style>
+    #map {
+      height: 500px;
+    }
+  </style>
 </head>
+
 <body>
   <h1>TO THE MOON</h1>
   <p>Hohmann transfer launch planner. Work in progress.</p>
+
+  <!-- Launch-site controls -->
+  <section>
+    <label>
+      Latitude:
+      <input
+        id="latitude"
+        type="number"
+        step="0.0001"
+        value="13.0827"
+      >
+    </label>
+
+    <label>
+      Longitude:
+      <input
+        id="longitude"
+        type="number"
+        step="0.0001"
+        value="80.2707"
+      >
+    </label>
+
+    <button id="use-coordinates">Use coordinates</button>
+
+    <label>
+      Spaceport:
+      <select id="spaceport">
+        <option value="">Choose a preset...</option>
+        <option value="13.0827,80.2707">Chennai — India</option>
+        <option value="28.5729,-80.6490">Cape Canaveral — USA</option>
+        <option value="34.6441,135.4078">Tanegashima — Japan</option>
+        <option value="5.2360,-52.7680">Kourou — French Guiana</option>
+      </select>
+    </label>
+  </section>
+
+  <!-- Map -->
   <div id="map"></div>
+
+  <!-- Astronomy/physics modules -->
   <script type="module">
-  import * as P from "./js/physics.js";
-  import { moonPosition, moonState } from "./js/ephemeris.js";
+    import * as P from "./js/physics.js";
+    import { moonPosition, moonState } from "./js/ephemeris.js";
 
-  window.P = P;
-  window.moonPosition = moonPosition;
-  window.moonState = moonState;
+    window.P = P;
+    window.moonPosition = moonPosition;
+    window.moonState = moonState;
 
-  console.log(P.circularVelocity(P.MU_EARTH, P.R_EARTH + 400));
-  console.log(P.getFuel(1000, 300, 3.0));
-  console.log(P.cross([1, 0, 0], [0, 1, 0]));
-</script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-  const map = L.map("map").setView([20, 0], 2);
+    // Temporary physics tests
+    console.log(P.circularVelocity(P.MU_EARTH, P.R_EARTH + 400));
+    console.log(P.getFuel(1000, 300, 3.0));
+    console.log(P.cross([1, 0, 0], [0, 1, 0]));
+  </script>
 
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap contributors"
-  }).addTo(map);
-</script>
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Map logic -->
+  <script>
+    const map = L.map("map").setView([20, 0], 2);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    let marker = null;
+
+    // Click map -> update coordinates and marker
+    map.on("click", function (event) {
+      const lat = event.latlng.lat;
+      const lon = event.latlng.lng;
+
+      document.getElementById("latitude").value = lat.toFixed(4);
+      document.getElementById("longitude").value = lon.toFixed(4);
+
+      if (marker) {
+        marker.setLatLng([lat, lon]);
+      } else {
+        marker = L.marker([lat, lon]).addTo(map);
+      }
+    });
+
+    // Manual coordinates -> update map and marker
+    document
+      .getElementById("use-coordinates")
+      .addEventListener("click", function () {
+        const lat = Number(document.getElementById("latitude").value);
+        const lon = Number(document.getElementById("longitude").value);
+
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+          alert("Enter valid coordinates.");
+          return;
+        }
+
+        if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+          alert(
+            "Latitude must be between -90 and 90, and longitude must be between -180 and 180."
+          );
+          return;
+        }
+
+        map.setView([lat, lon], 6);
+
+        if (marker) {
+          marker.setLatLng([lat, lon]);
+        } else {
+          marker = L.marker([lat, lon]).addTo(map);
+        }
+      });
+
+    // Preset -> update coordinates, map, and marker
+    document
+      .getElementById("spaceport")
+      .addEventListener("change", function () {
+        if (!this.value) return;
+
+        const [lat, lon] = this.value.split(",").map(Number);
+
+        document.getElementById("latitude").value = lat;
+        document.getElementById("longitude").value = lon;
+
+        map.setView([lat, lon], 8);
+
+        if (marker) {
+          marker.setLatLng([lat, lon]);
+        } else {
+          marker = L.marker([lat, lon]).addTo(map);
+        }
+      });
+  </script>
 </body>
 </html>
