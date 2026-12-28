@@ -42,3 +42,14 @@ export function getFuel(mass, isp, deltaV) {
   const massRatio = Math.exp(deltaV / (isp * G0));
   return mass * (massRatio - 1);
 }
+
+export function latLonToVector(latitudeDeg, longitudeDeg, radius = R_EARTH) {
+  const latitude = latitudeDeg * Math.PI / 180;
+  const longitude = longitudeDeg * Math.PI / 180;
+
+  return [
+    radius * Math.cos(latitude) * Math.cos(longitude),
+    radius * Math.cos(latitude) * Math.sin(longitude),
+    radius * Math.sin(latitude),
+  ];
+}
