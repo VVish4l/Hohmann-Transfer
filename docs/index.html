@@ -3,10 +3,20 @@
 <head>
   <meta charset="utf-8">
   <title>To The Moon</title>
+  <link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+  <style>
+  #map {
+    height: 500px;
+  }
+</style>
 </head>
 <body>
   <h1>TO THE MOON</h1>
   <p>Hohmann transfer launch planner. Work in progress.</p>
+  <div id="map"></div>
   <script type="module">
   import * as P from "./js/physics.js";
   import { moonPosition, moonState } from "./js/ephemeris.js";
@@ -19,5 +29,6 @@
   console.log(P.getFuel(1000, 300, 3.0));
   console.log(P.cross([1, 0, 0], [0, 1, 0]));
 </script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </body>
 </html>
