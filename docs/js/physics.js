@@ -42,5 +42,3 @@ export function getFuel(mass, isp, deltaV) {
   const massRatio = Math.exp(deltaV / (isp * G0));
   return mass * (massRatio - 1);
 }
-
-console.log(circularVelocity(MU_EARTH, R_EARTH + 200)); // temporary
