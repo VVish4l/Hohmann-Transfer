@@ -1,79 +1,40 @@
 // ------------------------------------------------------------
-// Moon ephemeris
-//
-// Uses Astronomy Engine to calculate the Moon's geocentric
-// position, then converts the result from AU to km.
-//
-// Output coordinate system:
-//   J2000 equatorial coordinates
-//
-// Output units:
-//   kilometres
+// Lunar ephemeris adapter
+// Loads Astronomy Engine in the browser and exposes a tiny API.
 // ------------------------------------------------------------
 
 const KM_PER_AU = 149597870.7;
-
-// Astronomy Engine browser build.
-//
-// We use the browser build rather than an npm import because
-// this project is deployed as a static GitHub Pages site.
-const ASTRONOMY_ENGINE_URL =
-  "https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js";
-
-// Cache the loading promise so the library is downloaded only once.
+const ENGINE_URL = "https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js";
 let astronomyPromise = null;
 
 async function loadAstronomyEngine() {
-  if (!astronomyPromise) {
-    astronomyPromise = new Promise((resolve, reject) => {
-      // Don't load it twice if another part of the app already did.
-      if (window.Astronomy) {
-        resolve(window.Astronomy);
-        return;
-      }
+  if (window.Astronomy) return window.Astronomy;
+  if (astronomyPromise) return astronomyPromise;
 
-      const script = document.createElement("script");
-      script.src = ASTRONOMY_ENGINE_URL;
-      script.async = true;
-
-      script.onload = () => {
-        if (window.Astronomy) {
-          resolve(window.Astronomy);
-        } else {
-          reject(new Error("Astronomy Engine loaded but was not found."));
-        }
-      };
-
-      script.onerror = () => {
-        reject(new Error("Failed to load Astronomy Engine."));
-      };
-
-      document.head.appendChild(script);
-    });
-  }
+  astronomyPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = ENGINE_URL;
+    script.async = true;
+    script.onload = () => {
+      if (window.Astronomy) resolve(window.Astronomy);
+      else reject(new Error("Astronomy Engine loaded but was not found."));
+    };
+    script.onerror = () => reject(new Error("Could not load Astronomy Engine."));
+    document.head.appendChild(script);
+  });
 
   return astronomyPromise;
 }
 
-/**
- * Return the Moon's geocentric position in J2000 equatorial
- * coordinates.
- *
- * @param {Date|string|number} date
- *   A JavaScript Date, ISO date string, or timestamp.
- *
- * @returns {Promise<number[]>}
- *   [x, y, z] in kilometres.
- */
+function asDate(value) {
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
+  if (Number.isNaN(date.getTime())) throw new Error(`Invalid date: ${value}`);
+  return date;
+}
+
 export async function moonPosition(date) {
   const Astronomy = await loadAstronomyEngine();
-
-  const time = date instanceof Date ? date : new Date(date);
-
-  if (Number.isNaN(time.getTime())) {
-    throw new Error(`Invalid date passed to moonPosition(): ${date}`);
-  }
-
+  const time = asDate(date);
   const vector = Astronomy.GeoMoon(time);
 
   return [
@@ -83,26 +44,15 @@ export async function moonPosition(date) {
   ];
 }
 
-/**
- * Return the Moon's position together with useful derived values.
- *
- * @param {Date|string|number} date
- * @returns {Promise<Object>}
- */
 export async function moonState(date) {
   const position = await moonPosition(date);
-
   const [x, y, z] = position;
-
-  const distance = Math.sqrt(x * x + y * y + z * z);
-
-  const rightAscension = Math.atan2(y, x);
-  const declination = Math.asin(z / distance);
+  const distance = Math.hypot(x, y, z);
 
   return {
     position,
     distance,
-    rightAscension,
-    declination,
+    rightAscension: Math.atan2(y, x),
+    declination: Math.asin(z / distance),
   };
 }

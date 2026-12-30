@@ -3,180 +3,148 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <title>To The Moon</title>
-
-  <!-- Leaflet CSS -->
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-  >
-
-  <style>
-    #map {
-      height: 500px;
-    }
-  </style>
+  <title>To The Moon | Launch Window Planner</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
-
 <body>
-  <h1>TO THE MOON</h1>
-  <p>Hohmann transfer launch planner. Work in progress.</p>
+  <div class="page-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">HOHMANN TRANSFER PLANNER</p>
+        <h1>TO THE MOON</h1>
+        <p class="hero-copy">Pick a launch site. Find the best lunar window. Watch the transfer.</p>
+      </div>
+      <div class="status-pill" id="status">READY</div>
+    </header>
 
-  <!-- Launch-site controls -->
-  <section>
-    <label>
-      Latitude:
-      <input
-        id="latitude"
-        type="number"
-        step="0.0001"
-        value="13.0827"
-      >
-    </label>
+    <main>
+      <section class="panel launch-panel">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">01 / LAUNCH SITE</p>
+            <h2>Choose where you launch from</h2>
+          </div>
+          <span class="subtle">Click the map or enter coordinates</span>
+        </div>
 
-    <label>
-      Longitude:
-      <input
-        id="longitude"
-        type="number"
-        step="0.0001"
-        value="80.2707"
-      >
-    </label>
+        <div id="map" class="map"></div>
 
-    <button id="use-coordinates">Use coordinates</button>
+        <div class="controls-grid">
+          <label>
+            <span>Latitude</span>
+            <input id="latitude" type="number" min="-90" max="90" step="0.0001" value="13.0827">
+          </label>
+          <label>
+            <span>Longitude</span>
+            <input id="longitude" type="number" min="-180" max="180" step="0.0001" value="80.2707">
+          </label>
+          <label>
+            <span>Preset</span>
+            <select id="spaceport">
+              <option value="">Choose a spaceport...</option>
+              <option value="13.0827,80.2707">Chennai</option>
+              <option value="28.5729,-80.6490">Cape Canaveral</option>
+              <option value="34.6249,138.1467">Tanegashima</option>
+              <option value="5.2360,-52.7680">Kourou</option>
+              <option value="28.5619,-80.5774">Kennedy Space Center</option>
+            </select>
+          </label>
+        </div>
+        <div class="actions-row">
+          <button class="button secondary" id="use-coordinates" type="button">Use coordinates</button>
+          <button class="button primary" id="find-window" type="button">Find best launch window</button>
+        </div>
+        <p class="hint" id="site-summary">Launch site: Chennai, 13.0827°, 80.2707°</p>
+      </section>
 
-    <label>
-      Spaceport:
-      <select id="spaceport">
-        <option value="">Choose a preset...</option>
-        <option value="13.0827,80.2707">Chennai — India</option>
-        <option value="28.5729,-80.6490">Cape Canaveral — USA</option>
-        <option value="34.6441,135.4078">Tanegashima — Japan</option>
-        <option value="5.2360,-52.7680">Kourou — French Guiana</option>
-      </select>
-    </label>
-  </section>
+      <section class="panel results-panel">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">02 / WINDOW</p>
+            <h2>Best launch opportunity</h2>
+          </div>
+          <span class="subtle" id="search-range">Searching 30 days</span>
+        </div>
 
-  <!-- Map -->
-  <div id="map"></div>
+        <div class="results-grid" id="results">
+          <div class="result-card featured">
+            <span>Launch time</span>
+            <strong id="result-date">—</strong>
+            <small id="result-time">—</small>
+          </div>
+          <div class="result-card">
+            <span>Ideal phase error</span>
+            <strong id="result-phase">—</strong>
+            <small>degrees</small>
+          </div>
+          <div class="result-card">
+            <span>Δv</span>
+            <strong id="result-dv">—</strong>
+            <small>km/s</small>
+          </div>
+          <div class="result-card">
+            <span>Transfer time</span>
+            <strong id="result-transfer">—</strong>
+            <small>days</small>
+          </div>
+          <div class="result-card">
+            <span>Inclination</span>
+            <strong id="result-inclination">—</strong>
+            <small>degrees</small>
+          </div>
+          <div class="result-card">
+            <span>Fuel</span>
+            <strong id="result-fuel">—</strong>
+            <small>kg</small>
+          </div>
+        </div>
 
-  <!-- Physics and astronomy modules -->
-  <script type="module">
-    import * as P from "./js/physics.js";
-    import {
-      moonPosition,
-      moonState
-    } from "./js/ephemeris.js";
+        <div class="chart-wrap">
+          <div class="chart-title-row">
+            <div>
+              <h3>Daily launch score</h3>
+              <p>Lower phase error is better. The selected window is highlighted.</p>
+            </div>
+          </div>
+          <canvas id="daily-chart" width="1200" height="360" aria-label="Daily launch window chart"></canvas>
+        </div>
+      </section>
 
-    // Make modules available to the other scripts while we are
-    // still keeping the project simple.
-    window.P = P;
-    window.moonPosition = moonPosition;
-    window.moonState = moonState;
+      <section class="panel visual-panel">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">03 / SIMULATION</p>
+            <h2>Earth → Moon trajectory</h2>
+          </div>
+          <div class="simulation-controls">
+            <button class="button secondary small" id="play-toggle" type="button">Play</button>
+            <button class="button secondary small" id="reset-sim" type="button">Reset</button>
+          </div>
+        </div>
 
-    // Temporary physics tests.
-    console.log(
-      P.circularVelocity(P.MU_EARTH, P.R_EARTH + 400)
-    );
+        <div class="simulation-stage">
+          <canvas id="trajectory" width="1200" height="620" aria-label="Animated Earth to Moon trajectory"></canvas>
+          <div class="telemetry">
+            <div><span>Mission time</span><strong id="sim-time">0.0 d</strong></div>
+            <div><span>Distance</span><strong id="sim-distance">—</strong></div>
+            <div><span>Target</span><strong id="sim-target">Moon</strong></div>
+          </div>
+        </div>
+      </section>
 
-    console.log(
-      P.getFuel(1000, 300, 3.0)
-    );
+      <section class="notes">
+        <p><strong>Model note:</strong> This is an idealized two-body Hohmann-style planner. It does not model atmospheric drag, launch losses, or a full powered ascent. The Moon ephemeris supplies the real lunar direction used to rank windows.</p>
+      </section>
+    </main>
 
-    console.log(
-      P.cross([1, 0, 0], [0, 1, 0])
-    );
-  </script>
+    <footer>
+      <span>TO THE MOON</span>
+      <span>CS50P portfolio project</span>
+    </footer>
+  </div>
 
-  <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-  <!-- Map and launch-site logic -->
-  <script type="module">
-  import * as P from "./js/physics.js";
-  import {
-    moonPosition,
-    moonState
-  } from "./js/ephemeris.js";
-
-  // Temporary tests
-  console.log(P.circularVelocity(P.MU_EARTH, P.R_EARTH + 400));
-  console.log(P.getFuel(1000, 300, 3.0));
-  console.log(P.cross([1, 0, 0], [0, 1, 0]));
-
-  const map = L.map("map").setView([20, 0], 2);
-
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap contributors"
-  }).addTo(map);
-
-  let marker = null;
-
-  function updateMarker(lat, lon) {
-    if (marker) {
-      marker.setLatLng([lat, lon]);
-    } else {
-      marker = L.marker([lat, lon]).addTo(map);
-    }
-  }
-
-  map.on("click", function (event) {
-    const lat = event.latlng.lat;
-    const lon = event.latlng.lng;
-
-    document.getElementById("latitude").value = lat.toFixed(4);
-    document.getElementById("longitude").value = lon.toFixed(4);
-
-    updateMarker(lat, lon);
-  });
-
-  document
-    .getElementById("use-coordinates")
-    .addEventListener("click", function () {
-      const lat = Number(document.getElementById("latitude").value);
-      const lon = Number(document.getElementById("longitude").value);
-
-      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-        alert("Enter valid coordinates.");
-        return;
-      }
-
-      if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-        alert("Latitude must be between -90 and 90, and longitude between -180 and 180.");
-        return;
-      }
-
-      map.setView([lat, lon], 6);
-      updateMarker(lat, lon);
-    });
-
-  document
-    .getElementById("spaceport")
-    .addEventListener("change", function () {
-      if (!this.value) return;
-
-      const [lat, lon] = this.value.split(",").map(Number);
-
-      document.getElementById("latitude").value = lat;
-      document.getElementById("longitude").value = lon;
-
-      map.setView([lat, lon], 8);
-      updateMarker(lat, lon);
-    });
-
-  function getLaunchSiteVector() {
-    const lat = Number(document.getElementById("latitude").value);
-    const lon = Number(document.getElementById("longitude").value);
-
-    return P.latLonToVector(lat, lon);
-  }
-
-  console.log(
-    "Launch-site vector:",
-    getLaunchSiteVector()
-  );
-</script>
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>
