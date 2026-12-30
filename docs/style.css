@@ -133,6 +133,10 @@ input, select {
   background: rgba(255,255,255,.04);
   outline: none;
 }
+select option {
+  color: #111827;
+  background: #ffffff;
+}
 input:focus, select:focus { border-color: rgba(139,211,255,.6); box-shadow: 0 0 0 3px rgba(139,211,255,.08); }
 
 .actions-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
